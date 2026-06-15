@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0f1e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Zentrik">
+  <link rel="manifest" href="manifest.json">
   <title>Zentrik · Hourly Focus Tracker</title>
   <style>
     * {
@@ -50,6 +55,61 @@
       padding: 1.5rem;
       color: var(--text-primary);
       transition: background 0.2s, color 0.2s;
+    }
+
+    /* Password overlay */
+    .password-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(12px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+    }
+    .password-box {
+      background: var(--card-bg);
+      border-radius: 2rem;
+      padding: 2rem;
+      width: 90%;
+      max-width: 380px;
+      text-align: center;
+      border: 1px solid #2dd4bf;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.5);
+    }
+    .password-box h2 {
+      margin-bottom: 1rem;
+      font-weight: 700;
+    }
+    .password-box input {
+      width: 100%;
+      padding: 0.8rem;
+      border-radius: 3rem;
+      border: none;
+      background: #1e293b;
+      color: white;
+      font-size: 1rem;
+      margin: 1rem 0;
+      outline: none;
+      text-align: center;
+    }
+    .password-box button {
+      background: #2dd4bf;
+      border: none;
+      padding: 0.6rem 1.5rem;
+      border-radius: 3rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .error-msg {
+      color: #f87171;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
     }
 
     .tracker-app {
@@ -370,6 +430,7 @@
   </style>
 </head>
 <body>
+<div id="appRoot" style="display: none;">
 <div class="tracker-app">
   <div class="top-bar">
     <button class="toggle-btn" id="themeToggleBtn">🌓 Light / Dark</button>
@@ -424,9 +485,145 @@
     Future hours are locked. Hourly data helps to track mini-habits & relapse moments precisely.
   </div>
 </div>
+</div>
 
 <script>
-  // ---------- STORAGE KEYS ----------
+  // ---------- PASSWORD PROTECTION (local, hashed) ----------
+  const PW_STORAGE_KEY = "zentrik_password_hash";
+  const SALT = "zentrik_salt_2025";
+
+  async function hashPassword(password) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(password + SALT);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function checkPassword(input) {
+    const storedHash = localStorage.getItem(PW_STORAGE_KEY);
+    if (!storedHash) return true; // no password set yet
+    const inputHash = await hashPassword(input);
+    return inputHash === storedHash;
+  }
+
+  async function setNewPassword(password) {
+    const hash = await hashPassword(password);
+    localStorage.setItem(PW_STORAGE_KEY, hash);
+    return true;
+  }
+
+  function showPasswordOverlay() {
+    return new Promise(async (resolve) => {
+      const overlay = document.createElement('div');
+      overlay.className = 'password-overlay';
+      overlay.innerHTML = `
+        <div class="password-box">
+          <h2>🔐 Zentrik</h2>
+          <div id="pwMsg">${localStorage.getItem(PW_STORAGE_KEY) ? 'Enter password to unlock' : 'Create a new password'}</div>
+          <input type="password" id="pwInput" placeholder="password" autocomplete="off">
+          <button id="pwSubmitBtn">Unlock</button>
+          <div id="pwError" class="error-msg"></div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector('#pwInput');
+      const btn = overlay.querySelector('#pwSubmitBtn');
+      const errorDiv = overlay.querySelector('#pwError');
+      const msgDiv = overlay.querySelector('#pwMsg');
+
+      const submit = async () => {
+        const val = input.value.trim();
+        if (!val) {
+          errorDiv.innerText = 'Please enter a password';
+          return;
+        }
+        const hasPasswordSet = !!localStorage.getItem(PW_STORAGE_KEY);
+        if (!hasPasswordSet) {
+          if (val.length < 4) {
+            errorDiv.innerText = 'Password must be at least 4 characters';
+            return;
+          }
+          await setNewPassword(val);
+          overlay.remove();
+          resolve(true);
+        } else {
+          const ok = await checkPassword(val);
+          if (ok) {
+            overlay.remove();
+            resolve(true);
+          } else {
+            errorDiv.innerText = 'Wrong password!';
+            input.value = '';
+          }
+        }
+      };
+      btn.addEventListener('click', submit);
+      input.addEventListener('keypress', (e) => { if (e.key === 'Enter') submit(); });
+      input.focus();
+    });
+  }
+
+  // ---------- PWA: Manifest + Service Worker (offline caching) ----------
+  function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+      // Create a dynamic service worker script that caches current page
+      const swCode = `
+        const CACHE_NAME = 'zentrik-v1';
+        const urlsToCache = [
+          './',
+          location.pathname,
+          'manifest.json'
+        ];
+        self.addEventListener('install', event => {
+          event.waitUntil(
+            caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+          );
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', event => {
+          event.respondWith(
+            caches.match(event.request).then(response => response || fetch(event.request))
+          );
+        });
+      `;
+      const blob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(swUrl).then(reg => {
+        console.log('SW registered', reg);
+      }).catch(err => console.log('SW failed', err));
+    }
+  }
+
+  function createManifest() {
+    const manifestObj = {
+      name: "Zentrik",
+      short_name: "Zentrik",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0a0f1e",
+      theme_color: "#2dd4bf",
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232dd4bf'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='monospace'%3EZ%3C/text%3E%3C/svg%3E",
+          sizes: "any",
+          type: "image/svg+xml"
+        }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    const link = document.querySelector('link[rel="manifest"]');
+    if (link) link.href = manifestURL;
+    else {
+      const newLink = document.createElement('link');
+      newLink.rel = 'manifest';
+      newLink.href = manifestURL;
+      document.head.appendChild(newLink);
+    }
+  }
+
+  // ---------- ORIGINAL APP CODE (unchanged except wrapped in init) ----------
   const STORAGE_KEY = "zentrik_hourly_tracker_v1";
   const THEME_KEY = "zentrik_theme";
   const PRIVACY_KEY = "zentrik_privacy";
@@ -436,7 +633,6 @@
   let currentMonth = 2;
   let isPrivacyMode = false;
 
-  // ----- helper functions (original) -----
   function formatYMD(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -507,7 +703,6 @@
     return { currentStreak, longestStreak: maxSeq, totalClean };
   }
 
-  // ----- UI Rendering (dynamic with privacy) -----
   function renderCalendar() {
     const year = currentYear, month = currentMonth;
     const firstDay = new Date(year, month, 1);
@@ -592,7 +787,6 @@
   function goPrevMonth() { let newMonth=currentMonth-1, newYear=currentYear; if(newMonth<0){ newMonth=11; newYear--; } currentMonth=newMonth; currentYear=newYear; renderCalendar(); }
   function goNextMonth() { let newMonth=currentMonth+1, newYear=currentYear; if(newMonth>11){ newMonth=0; newYear++; } currentMonth=newMonth; currentYear=newYear; renderCalendar(); }
 
-  // ----- PRIVACY MODE (disguise UI texts) -----
   function applyPrivacyUISettings() {
     const privacy = isPrivacyMode;
     document.title = privacy ? "Zentrik · Focus Tracker" : "Zentrik · Hourly Focus Tracker";
@@ -603,7 +797,6 @@
     document.getElementById("statStreakUnit").innerText = privacy ? "consecutive focus hours" : "consecutive clean hours";
     document.getElementById("statLongestUnit").innerText = privacy ? "hours (all time)" : "hours (all time)";
     document.getElementById("statTotalUnit").innerText = privacy ? "logged focus hours" : "logged clean hours";
-    
     const cleanBtn = document.getElementById("todayAllCleanBtn");
     const relapseBtn = document.getElementById("todayRelapseBtn");
     if (privacy) {
@@ -613,19 +806,15 @@
       cleanBtn.innerHTML = "🌞 MARK ALL TODAY HOURS CLEAN";
       relapseBtn.innerHTML = "⚠️ RELAPSE (all today hours relapse)";
     }
-    
     const footer = document.getElementById("footerNote");
     if (privacy) {
-      footer.innerHTML = `💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ focus</span> → <span style="color:#f43f5e">■ break</span> → <span style="color:#6b7280">■ unset</span>. <br>
-      Future hours are locked. Track your daily focus & productivity.`;
+      footer.innerHTML = `💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ focus</span> → <span style="color:#f43f5e">■ break</span> → <span style="color:#6b7280">■ unset</span>. <br> Future hours are locked. Track your daily focus & productivity.`;
     } else {
-      footer.innerHTML = `💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ clean</span> → <span style="color:#f43f5e">■ relapse</span> → <span style="color:#6b7280">■ unset</span>. <br>
-      Future hours are locked. Hourly data helps to track mini-habits & relapse moments precisely.`;
+      footer.innerHTML = `💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ clean</span> → <span style="color:#f43f5e">■ relapse</span> → <span style="color:#6b7280">■ unset</span>. <br> Future hours are locked. Hourly data helps to track mini-habits & relapse moments precisely.`;
     }
     renderCalendar();
   }
 
-  // ----- THEME TOGGLE -----
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'light') document.body.classList.add('light');
@@ -635,8 +824,6 @@
     document.body.classList.toggle('light');
     localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark');
   }
-
-  // ----- PRIVACY TOGGLE -----
   function togglePrivacy() {
     isPrivacyMode = !isPrivacyMode;
     localStorage.setItem(PRIVACY_KEY, isPrivacyMode ? 'true' : 'false');
@@ -649,8 +836,9 @@
     applyPrivacyUISettings();
   }
 
-  // ----- INIT -----
-  function init() {
+  async function startApp() {
+    await showPasswordOverlay();
+    document.getElementById('appRoot').style.display = 'block';
     loadData();
     const today = new Date();
     currentYear = today.getFullYear();
@@ -665,8 +853,11 @@
     document.getElementById("resetAllDataBtn").addEventListener("click", resetAllData);
     document.getElementById("prevMonthBtn").addEventListener("click", goPrevMonth);
     document.getElementById("nextMonthBtn").addEventListener("click", goNextMonth);
+    // PWA setup after unlock
+    createManifest();
+    registerServiceWorker();
   }
-  init();
+  startApp();
 </script>
 </body>
 </html>
