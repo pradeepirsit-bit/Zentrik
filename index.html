@@ -9,10 +9,16 @@
   <meta name="apple-mobile-web-app-title" content="Zentrik">
   <link rel="manifest" href="manifest.json">
   <title>Zentrik · Hourly Focus Tracker</title>
-  <!-- Firebase SDKs -->
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <!-- Firebase Modular SDKs -->
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js",
+        "firebase/firestore": "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js"
+      }
+    }
+  </script>
   <style>
     * {
       box-sizing: border-box;
@@ -141,13 +147,13 @@
       display: none;
     }
 
-    /* top bar with toggles */
     .top-bar {
       display: flex;
       justify-content: flex-end;
       gap: 1rem;
       margin-bottom: 1rem;
       flex-wrap: wrap;
+      align-items: center;
     }
     .toggle-btn {
       background: var(--btn-bg);
@@ -232,7 +238,6 @@
       color: var(--stat-label);
       font-weight: 500;
     }
-
     .stat-number {
       font-size: 2.3rem;
       font-weight: 800;
@@ -240,7 +245,6 @@
       line-height: 1.2;
       text-shadow: 0 0 5px #facc1540;
     }
-
     .stat-unit {
       font-size: 0.7rem;
       color: var(--footer-text);
@@ -269,23 +273,18 @@
       gap: 0.5rem;
       box-shadow: 0 2px 5px rgba(0,0,0,0.3);
     }
-
     .btn-primary {
       background: #0f3b2c;
       color: #a7f3d0;
       border: 1px solid #2dd4bf;
     }
-    .btn-primary:hover {
-      background: #166534;
-    }
+    .btn-primary:hover { background: #166534; }
     .btn-danger {
       background: #3b1e2a;
       color: #fecdd3;
       border: 1px solid #f43f5e;
     }
-    .btn-danger:hover {
-      background: #9f1239;
-    }
+    .btn-danger:hover { background: #9f1239; }
     .btn-warning {
       background: var(--btn-bg);
       color: #facc15;
@@ -321,9 +320,7 @@
       color: #e2e8f0;
       cursor: pointer;
     }
-    .nav-btn:hover {
-      background: #2d3a55;
-    }
+    .nav-btn:hover { background: #2d3a55; }
 
     .calendar {
       display: flex;
@@ -331,7 +328,6 @@
       gap: 0.8rem;
       overflow-x: auto;
     }
-
     .weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -343,24 +339,20 @@
       margin-bottom: 0.3rem;
       padding: 0 0.2rem;
     }
-
     .calendar-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 0.7rem;
     }
-
     .day-card {
       background: var(--day-card-bg);
       backdrop-filter: blur(2px);
       border-radius: 1rem;
       padding: 0.6rem 0.4rem 0.4rem;
       border: 1px solid #33415560;
-      transition: all 0.1s;
       display: flex;
       flex-direction: column;
     }
-
     .day-header {
       display: flex;
       justify-content: space-between;
@@ -383,34 +375,26 @@
       font-weight: 500;
       color: #bef264;
     }
-
     .hour-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
       gap: 4px;
-      background: transparent;
       margin-top: 4px;
     }
-
     .hour-cell {
       aspect-ratio: 1 / 1;
       background-color: #1e293b;
       border-radius: 5px;
-      transition: 0.07s linear;
       cursor: pointer;
-      font-size: 0;
-      position: relative;
       border: 1px solid #334155;
     }
     .hour-cell[data-status="clean"] {
       background-color: #10b981;
       box-shadow: 0 0 3px #34d399;
-      border-color: #6ee7b7;
     }
     .hour-cell[data-status="relapse"] {
       background-color: #f43f5e;
       box-shadow: 0 0 3px #fda4af;
-      border-color: #fecdd3;
     }
     .hour-cell[data-status="none"] {
       background-color: var(--hour-none);
@@ -419,15 +403,12 @@
     .hour-cell.disabled-hour {
       opacity: 0.35;
       cursor: not-allowed;
-      filter: grayscale(0.2);
       pointer-events: none;
     }
     .hour-cell:hover:not(.disabled-hour) {
       transform: scale(1.08);
       filter: brightness(1.2);
-      z-index: 2;
     }
-
     .footer-note {
       margin-top: 1.8rem;
       text-align: center;
@@ -436,20 +417,14 @@
       border-top: 1px solid #1e2a44;
       padding-top: 1rem;
     }
-
-    @media (max-width: 1000px) {
-      .calendar-grid { gap: 0.4rem; }
-      .hour-grid { gap: 3px; }
-    }
     @media (max-width: 750px) {
       body { padding: 0.8rem; }
       .stat-number { font-size: 1.5rem; }
       .month-title { font-size: 1.3rem; }
       .hour-grid { gap: 2px; }
-      .day-card { padding: 0.3rem; }
     }
     @media (max-width: 600px) {
-      .hour-grid { grid-template-columns: repeat(4, 1fr); gap: 3px; }
+      .hour-grid { grid-template-columns: repeat(4, 1fr); }
     }
   </style>
 </head>
@@ -457,11 +432,11 @@
 <div id="loginOverlay" class="login-overlay">
   <div class="login-box">
     <h2>🔐 Zentrik</h2>
-    <div id="loginMode">Sign in</div>
+    <div>Sign in with email</div>
     <input type="email" id="loginEmail" placeholder="Email">
     <input type="password" id="loginPassword" placeholder="Password">
     <div class="checkbox">
-      <input type="checkbox" id="keepSignedIn">
+      <input type="checkbox" id="keepSignedIn" checked>
       <label>Keep me signed in</label>
     </div>
     <div>
@@ -475,7 +450,7 @@
 <div id="appRoot" class="tracker-app">
   <div class="top-bar">
     <span class="user-email" id="userEmailDisplay"></span>
-    <button class="toggle-btn" id="themeToggleBtn">🌓 Light / Dark</button>
+    <button class="toggle-btn" id="themeToggleBtn">🌓 Light/Dark</button>
     <button class="toggle-btn" id="privacyToggleBtn">🕶️ Privacy Mode</button>
     <button class="toggle-btn" id="logoutBtn">🚪 Sign out</button>
   </div>
@@ -483,70 +458,55 @@
     <div class="app-name">ZENTRIK</div>
     <div class="tagline" id="tagline">⚡ Master every hour · reclaim your focus ⚡</div>
   </div>
-
   <div class="stats-container">
-    <div class="stat-card">
-      <div class="stat-label" id="statStreakLabel">⚡ CURRENT STREAK</div>
-      <div class="stat-number" id="currentStreakHours">0</div>
-      <div class="stat-unit" id="statStreakUnit">consecutive clean hours</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label" id="statLongestLabel">🏆 LONGEST STREAK</div>
-      <div class="stat-number" id="longestStreakHours">0</div>
-      <div class="stat-unit" id="statLongestUnit">hours (all time)</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label" id="statTotalLabel">🧼 TOTAL CLEAN HOURS</div>
-      <div class="stat-number" id="totalCleanHours">0</div>
-      <div class="stat-unit" id="statTotalUnit">logged clean hours</div>
-    </div>
+    <div class="stat-card"><div class="stat-label" id="statStreakLabel">⚡ CURRENT STREAK</div><div class="stat-number" id="currentStreakHours">0</div><div class="stat-unit" id="statStreakUnit">consecutive clean hours</div></div>
+    <div class="stat-card"><div class="stat-label" id="statLongestLabel">🏆 LONGEST STREAK</div><div class="stat-number" id="longestStreakHours">0</div><div class="stat-unit" id="statLongestUnit">hours (all time)</div></div>
+    <div class="stat-card"><div class="stat-label" id="statTotalLabel">🧼 TOTAL CLEAN HOURS</div><div class="stat-number" id="totalCleanHours">0</div><div class="stat-unit" id="statTotalUnit">logged clean hours</div></div>
   </div>
-
   <div class="action-buttons">
     <button class="btn btn-primary" id="todayAllCleanBtn">🌞 MARK ALL TODAY HOURS CLEAN</button>
     <button class="btn btn-danger" id="todayRelapseBtn">⚠️ RELAPSE (all today hours relapse)</button>
     <button class="btn btn-warning" id="resetAllDataBtn">🗑️ RESET EVERYTHING</button>
   </div>
-
   <div class="calendar-nav">
     <div class="month-title" id="monthYearDisplay">March 2025</div>
-    <div class="nav-group">
-      <button class="nav-btn" id="prevMonthBtn">◀ PREV</button>
-      <button class="nav-btn" id="nextMonthBtn">NEXT ▶</button>
-    </div>
+    <div class="nav-group"><button class="nav-btn" id="prevMonthBtn">◀ PREV</button><button class="nav-btn" id="nextMonthBtn">NEXT ▶</button></div>
   </div>
-
   <div class="calendar">
     <div class="weekdays" id="weekdaysRow"></div>
     <div class="calendar-grid" id="calendarGrid"></div>
   </div>
-  <div class="footer-note" id="footerNote">
-    💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ clean</span> → <span style="color:#f43f5e">■ relapse</span> → <span style="color:#6b7280">■ unset</span>. <br>
-    Future hours are locked. Hourly data syncs across all devices.
-  </div>
+  <div class="footer-note" id="footerNote">💡 Each box = 1 hour. Click to cycle: <span style="color:#10b981">■ clean</span> → <span style="color:#f43f5e">■ relapse</span> → <span style="color:#6b7280">■ unset</span>. Syncs across devices.</div>
 </div>
 
-<script>
-  // ========== FIREBASE CONFIGURATION ==========
-  // 🔴 REPLACE WITH YOUR OWN FIREBASE PROJECT CONFIG 🔴
+<script type="module">
+  import { initializeApp } from "firebase/app";
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "firebase/auth";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot, enableIndexedDbPersistence } from "firebase/firestore";
+
+  // ========== YOUR FIREBASE CONFIGURATION ==========
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_AUTH_DOMAIN",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_STORAGE_BUCKET",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyBxF9lXh3342Gg0Qofj7zGFt9vcfTyg6C8",
+    authDomain: "zentrik-28e8e.firebaseapp.com",
+    projectId: "zentrik-28e8e",
+    storageBucket: "zentrik-28e8e.firebasestorage.app",
+    messagingSenderId: "754240532137",
+    appId: "1:754240532137:web:05128bf6dfd89b894383b8"
   };
-  // =============================================
+  console.log("🔥 Firebase config loaded (your own project)");
 
-  firebase.initializeApp(firebaseConfig);
-  const auth = firebase.auth();
-  const db = firebase.firestore();
-  // Enable offline persistence for Firestore
-  db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn(err));
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
 
-  // ---------- Global variables ----------
-  let habitData = {};        // local cache: { "YYYY-MM-DD": { hour: "clean"/"relapse" } }
+  // Enable offline persistence (sync when online)
+  enableIndexedDbPersistence(db).catch(err => console.warn("Offline persistence error (may already be enabled):", err));
+
+  // Force local persistence (keep signed in)
+  setPersistence(auth, browserLocalPersistence).then(() => console.log("Auth persistence set to LOCAL"));
+
+  // ---------- Global app state ----------
+  let habitData = {};        // local mirror
   let currentYear = new Date().getFullYear();
   let currentMonth = new Date().getMonth();
   let isPrivacyMode = false;
@@ -558,7 +518,7 @@
   const appRoot = document.getElementById('appRoot');
   const userEmailSpan = document.getElementById('userEmailDisplay');
 
-  // ---------- Helper functions (same as original) ----------
+  // ---------- Helper functions (original logic) ----------
   function formatYMD(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -576,14 +536,13 @@
   function getHourStatus(dateYMD, hour) { return habitData[dateYMD]?.[hour] || null; }
   function ensureDateEntry(dateYMD) { if (!habitData[dateYMD]) habitData[dateYMD] = {}; }
 
-  // Save to Firestore (synced)
   async function syncToFirestore() {
     if (!currentUser) return;
-    const userRef = db.collection('users').doc(currentUser.uid);
-    await userRef.set({ habitData: habitData }, { merge: true });
+    const userRef = doc(db, 'users', currentUser.uid);
+    await setDoc(userRef, { habitData: habitData }, { merge: true });
+    console.log("📤 Synced habitData to Firestore");
   }
 
-  // Set status locally and sync
   async function setHourStatus(dateYMD, hour, status) {
     if (isFutureHour(dateYMD, hour)) return false;
     ensureDateEntry(dateYMD);
@@ -598,19 +557,21 @@
     return true;
   }
 
-  function setFullDayStatus(dateYMD, status) {
-    if (isFutureDate(dateYMD)) return false;
-    ensureDateEntry(dateYMD);
-    for (let h = 0; h < 24; h++) if (!isFutureHour(dateYMD, h)) habitData[dateYMD][h] = status;
-    syncToFirestore();
-    updateAllUI();
-    return true;
-  }
   function isFutureDate(dateYMD) {
     const today = new Date(); today.setHours(0,0,0,0);
     const target = new Date(dateYMD); target.setHours(0,0,0,0);
     return target > today;
   }
+
+  async function setFullDayStatus(dateYMD, status) {
+    if (isFutureDate(dateYMD)) return false;
+    ensureDateEntry(dateYMD);
+    for (let h = 0; h < 24; h++) if (!isFutureHour(dateYMD, h)) habitData[dateYMD][h] = status;
+    await syncToFirestore();
+    updateAllUI();
+    return true;
+  }
+
   async function markTodayAllClean() { await setFullDayStatus(getTodayYMD(), "clean"); }
   async function markTodayAllRelapse() { if (confirm("⚠️ Mark all TODAY hours as RELAPSE?")) await setFullDayStatus(getTodayYMD(), "relapse"); }
   async function resetAllData() { if (confirm("❗ RESET ALL DATA? This cannot be undone.")) { habitData = {}; await syncToFirestore(); updateAllUI(); } }
@@ -644,7 +605,7 @@
     return { currentStreak, longestStreak: maxSeq, totalClean };
   }
 
-  // ---------- UI Rendering (original, with privacy) ----------
+  // ---------- UI Rendering ----------
   function renderCalendar() {
     const year = currentYear, month = currentMonth;
     const firstDay = new Date(year, month, 1);
@@ -692,11 +653,7 @@
         if (isFuture) hourCell.classList.add("disabled-hour");
         let dataStatus = status==="clean"?"clean":(status==="relapse"?"relapse":"none");
         hourCell.setAttribute("data-status", dataStatus);
-        let tooltipText = `${dateYMD} ${hour}:00 - `;
-        if (status==="clean") tooltipText += (isPrivacyMode ? "Focus ✅" : "Clean ✅");
-        else if (status==="relapse") tooltipText += (isPrivacyMode ? "Break ❌" : "Relapse ❌");
-        else tooltipText += "Not set";
-        hourCell.title = tooltipText;
+        hourCell.title = `${dateYMD} ${hour}:00 - ${status ? (status==='clean'? (isPrivacyMode?'Focus ✅':'Clean ✅') : (isPrivacyMode?'Break ❌':'Relapse ❌')) : 'Not set'}`;
         if (!isFuture) hourCell.addEventListener("click", (function(d,h){ return function(){ cycleHourStatus(d,h); }; })(dateYMD, hour));
         hourGrid.appendChild(hourCell);
       }
@@ -746,11 +703,7 @@
       relapseBtn.innerHTML = "⚠️ RELAPSE (all today hours relapse)";
     }
     const footer = document.getElementById("footerNote");
-    if (privacy) {
-      footer.innerHTML = `💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ focus</span> → <span style="color:#f43f5e">■ break</span> → <span style="color:#6b7280">■ unset</span>. <br> Future hours are locked. Syncs across devices.`;
-    } else {
-      footer.innerHTML = `💡 Each small box = 1 hour. Click to cycle: <span style="color:#10b981">■ clean</span> → <span style="color:#f43f5e">■ relapse</span> → <span style="color:#6b7280">■ unset</span>. <br> Future hours are locked. Syncs across devices.`;
-    }
+    footer.innerHTML = privacy ? `💡 Each box = 1 hour. Click to cycle: <span style="color:#10b981">■ focus</span> → <span style="color:#f43f5e">■ break</span> → <span style="color:#6b7280">■ unset</span>. Syncs across devices.` : `💡 Each box = 1 hour. Click to cycle: <span style="color:#10b981">■ clean</span> → <span style="color:#f43f5e">■ relapse</span> → <span style="color:#6b7280">■ unset</span>. Syncs across devices.`;
     renderCalendar();
   }
 
@@ -773,30 +726,39 @@
   }
 
   // ---------- Firebase Auth & Firestore Sync ----------
-  async function onAuthStateChanged(user) {
+  async function loadUserData(user) {
+    const userRef = doc(db, 'users', user.uid);
+    const docSnap = await getDoc(userRef);
+    if (docSnap.exists()) {
+      habitData = docSnap.data().habitData || {};
+      console.log("📥 Loaded existing habitData from Firestore");
+    } else {
+      habitData = {};
+      console.log("📥 No existing data, starting fresh");
+    }
+    updateAllUI();
+
+    // Real-time listener
+    if (unsubFirestore) unsubFirestore();
+    unsubFirestore = onSnapshot(userRef, (snapshot) => {
+      if (snapshot.exists()) {
+        habitData = snapshot.data().habitData || {};
+        console.log("🔄 Firestore update received, refreshing UI");
+        updateAllUI();
+      }
+    }, (err) => console.error("Firestore listener error:", err));
+  }
+
+  async function onAuthStateChangedHandler(user) {
     currentUser = user;
     if (user) {
+      console.log(`✅ Signed in as: ${user.email}`);
       userEmailSpan.innerText = user.email;
       loginOverlay.style.display = 'none';
       appRoot.style.display = 'block';
-      // Load user data from Firestore
-      const userRef = db.collection('users').doc(user.uid);
-      const doc = await userRef.get();
-      if (doc.exists) {
-        habitData = doc.data().habitData || {};
-      } else {
-        habitData = {};
-      }
-      // Listen for realtime updates
-      if (unsubFirestore) unsubFirestore();
-      unsubFirestore = userRef.onSnapshot(snapshot => {
-        if (snapshot.exists) {
-          habitData = snapshot.data().habitData || {};
-          updateAllUI();
-        }
-      });
-      updateAllUI();
+      await loadUserData(user);
     } else {
+      console.log("🔓 No user signed in");
       loginOverlay.style.display = 'flex';
       appRoot.style.display = 'none';
       if (unsubFirestore) { unsubFirestore(); unsubFirestore = null; }
@@ -804,17 +766,16 @@
     }
   }
 
-  // Keep signed in using Firebase persistence
-  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-
   // Login UI handlers
   document.getElementById('loginBtn').onclick = async () => {
     const email = document.getElementById('loginEmail').value;
     const password = document.getElementById('loginPassword').value;
     const errorDiv = document.getElementById('loginError');
     try {
-      await auth.signInWithEmailAndPassword(email, password);
+      await signInWithEmailAndPassword(auth, email, password);
+      console.log("Sign in successful");
     } catch (err) {
+      console.error("Sign in error:", err.message);
       errorDiv.innerText = err.message;
     }
   };
@@ -823,43 +784,22 @@
     const password = document.getElementById('loginPassword').value;
     const errorDiv = document.getElementById('loginError');
     try {
-      await auth.createUserWithEmailAndPassword(email, password);
+      await createUserWithEmailAndPassword(auth, email, password);
+      console.log("Account created and signed in");
     } catch (err) {
+      console.error("Sign up error:", err.message);
       errorDiv.innerText = err.message;
     }
   };
   document.getElementById('logoutBtn').onclick = async () => {
-    await auth.signOut();
+    await signOut(auth);
+    console.log("Signed out");
   };
 
-  // Check if user is already signed in
-  auth.onAuthStateChanged(onAuthStateChanged);
+  // Start listening to auth state
+  onAuthStateChanged(auth, onAuthStateChangedHandler);
 
-  // PWA manifest & service worker (basic offline cache)
-  function registerServiceWorker() {
-    if ('serviceWorker' in navigator) {
-      const swCode = `
-        const CACHE_NAME = 'zentrik-v2';
-        const urlsToCache = ['.', location.pathname, 'manifest.json'];
-        self.addEventListener('install', e => e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(urlsToCache))));
-        self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
-      `;
-      const blob = new Blob([swCode], { type: 'application/javascript' });
-      navigator.serviceWorker.register(URL.createObjectURL(blob));
-    }
-  }
-  function createManifest() {
-    const manifest = {
-      name: "Zentrik", short_name: "Zentrik", start_url: ".", display: "standalone",
-      theme_color: "#2dd4bf", icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232dd4bf'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white'%3EZ%3C/text%3E%3C/svg%3E", sizes: "any" }]
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    const link = document.querySelector('link[rel="manifest"]');
-    if (link) link.href = URL.createObjectURL(blob);
-    else { const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(blob); document.head.appendChild(l); }
-  }
-  createManifest();
-  registerServiceWorker();
+  // Attach UI event listeners
   initTheme();
   loadPrivacyPref();
   document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
@@ -869,6 +809,19 @@
   document.getElementById("resetAllDataBtn").addEventListener("click", resetAllData);
   document.getElementById("prevMonthBtn").addEventListener("click", goPrevMonth);
   document.getElementById("nextMonthBtn").addEventListener("click", goNextMonth);
+
+  // PWA service worker (basic offline caching)
+  if ('serviceWorker' in navigator) {
+    const swCode = `const CACHE_NAME='zentrik-v3';const urlsToCache=['.',location.pathname,'manifest.json'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(urlsToCache))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(blob));
+  }
+  // Manifest
+  const manifest = { name:"Zentrik", short_name:"Zentrik", start_url:".", display:"standalone", theme_color:"#2dd4bf", icons:[{ src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232dd4bf'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white'%3EZ%3C/text%3E%3C/svg%3E", sizes:"any" }] };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type:'application/json' });
+  const manifestLink = document.querySelector('link[rel="manifest"]');
+  if(manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+  else { const l=document.createElement('link'); l.rel='manifest'; l.href=URL.createObjectURL(manifestBlob); document.head.appendChild(l); }
 </script>
 </body>
 </html>
